@@ -159,6 +159,35 @@ cp autoresearch/claude-plugin/commands/autoresearch.md ~/.claude/commands/autore
 
 > **Note:** The `commands/` directory is required for subcommands (`/autoresearch:ship`, `/autoresearch:plan`, `/autoresearch:security`) to work.
 
+### 1b. Codex (this fork)
+
+This fork keeps upstream `.claude/` content intact and generates Codex-ready assets under `codex/`.
+
+```bash
+git clone <your-fork-url> autoresearch
+cd autoresearch
+uv run --python 3.14 python scripts/sync_from_upstream.py
+uv run --python 3.14 python scripts/validate_codex_assets.py
+uv run --python 3.14 python scripts/install_codex_assets.py
+```
+
+**Development install (symlink instead of copy):**
+```bash
+uv run --python 3.14 python scripts/install_codex_assets.py --mode symlink
+```
+
+**Dry-run against a temporary CODEX_HOME:**
+```bash
+uv run --python 3.14 python scripts/install_codex_assets.py --codex-home /tmp/codex-home
+```
+
+**After merging upstream changes into the fork:**
+```bash
+uv run --python 3.14 python scripts/sync_from_upstream.py
+uv run --python 3.14 python scripts/validate_codex_assets.py
+uv run --python 3.14 python scripts/install_codex_assets.py
+```
+
 ### 2. Run It
 
 ```

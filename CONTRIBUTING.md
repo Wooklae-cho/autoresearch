@@ -30,6 +30,17 @@ cp -r claude-plugin/commands/autoresearch ~/.claude/commands/autoresearch
 cp claude-plugin/commands/autoresearch.md ~/.claude/commands/autoresearch.md
 ```
 
+### Codex fork workflow
+
+The Codex port is generated from upstream `.claude/` source files. Do not hand-edit `codex/`.
+
+```bash
+uv run --python 3.14 python scripts/sync_from_upstream.py
+uv run --python 3.14 python scripts/validate_codex_assets.py
+uv run --python 3.14 python scripts/install_codex_assets.py --codex-home /tmp/codex-home
+uv run --python 3.14 python scripts/install_codex_assets.py --mode symlink
+```
+
 ## Repository Structure
 
 ```
@@ -67,6 +78,22 @@ autoresearch/
 │               ├── predict-workflow.md            ← Multi-persona swarm prediction workflow
 │               ├── learn-workflow.md              ← Learn/documentation engine protocol
 │               └── results-logging.md             ← TSV tracking format
+├── codex/                                         ← GENERATED Codex deployment tree (do not hand-edit)
+│   ├── commands/
+│   │   ├── autoresearch.md                        ← Main /autoresearch command for Codex
+│   │   └── autoresearch/
+│   │       ├── plan.md                            ← /autoresearch:plan for Codex
+│   │       ├── security.md                        ← /autoresearch:security for Codex
+│   │       ├── ship.md                            ← /autoresearch:ship for Codex
+│   │       ├── debug.md                           ← /autoresearch:debug for Codex
+│   │       ├── fix.md                             ← /autoresearch:fix for Codex
+│   │       ├── scenario.md                        ← /autoresearch:scenario for Codex
+│   │       ├── predict.md                         ← /autoresearch:predict for Codex
+│   │       └── learn.md                           ← /autoresearch:learn for Codex
+│   └── skills/
+│       └── autoresearch/
+│           ├── SKILL.md                           ← Codex-adapted skill generated from `.claude/`
+│           └── references/                        ← Codex-adapted workflow references
 ├── .claude/                                       ← LOCAL development (gitignored except autoresearch)
 │   ├── commands/autoresearch/                     ← Dev copies of commands
 │   └── skills/autoresearch/                       ← Dev copies of skills
@@ -90,9 +117,15 @@ autoresearch/
 ├── COMPARISON.md                                  ← Feature comparison with alternatives
 ├── CONTRIBUTING.md                                ← You are here
 ├── LICENSE                                        ← MIT License
-└── scripts/
+├── scripts/
     ├── release.sh                                 ← Release script (version bump + PR + tag)
-    └── release.md                                 ← Release process documentation
+    ├── release.md                                 ← Release process documentation
+    ├── codex_assets.py                            ← Shared Codex sync / validate / install logic
+    ├── sync_from_upstream.py                      ← Generate `codex/` from `.claude/`
+    ├── validate_codex_assets.py                   ← Check generated tree for banned Claude-only tokens
+    └── install_codex_assets.py                    ← Copy or symlink generated assets into CODEX_HOME
+└── tests/
+│   └── test_codex_assets.py                       ← Stdlib smoke tests for sync / validate / install
 ```
 
 ### What Each File Does
@@ -112,11 +145,31 @@ autoresearch/
 | `references/learn-workflow.md` | `/autoresearch:learn` documentation engine protocol. | Adding doc types, validation checks, generation templates |
 | `references/results-logging.md` | TSV log format and reporting rules. | Changing log columns, summary format, reporting intervals |
 | `claude-plugin/commands/autoresearch/*.md` | Sub-command registration files. | Adding new sub-commands (creates the `/autoresearch:name` slash command) |
+| `codex/commands/autoresearch*.md` | Generated Codex command files. | Never edit by hand — regenerate with `scripts/sync_from_upstream.py` |
+| `codex/skills/autoresearch/**` | Generated Codex skill tree. | Never edit by hand — regenerate with `scripts/sync_from_upstream.py` |
 | `claude-plugin/.claude-plugin/plugin.json` | Plugin metadata + version. | Version bumps (use `scripts/release.sh`) |
+| `scripts/codex_assets.py` | Shared generator / validator / installer logic for Codex assets. | Adjusting rewrite rules or deployment layout |
+| `scripts/sync_from_upstream.py` | Rebuilds `codex/` from upstream `.claude/`. | Changing generation flow or defaults |
+| `scripts/validate_codex_assets.py` | Fails on missing files or Claude-only tokens in `codex/`. | Tightening or relaxing validation rules |
+| `scripts/install_codex_assets.py` | Installs generated assets into CODEX_HOME. | Changing install mode behavior |
+| `tests/test_codex_assets.py` | Stdlib regression tests for the Codex migration path. | Adding new generated files or install behaviors |
 | `README.md` | Public overview, commands table, quick start. | Adding features, updating commands, documenting changes |
 | `guide/*.md` | Individual command guides, examples, advanced patterns. | Adding scenarios, command combinations, domain examples |
 | `guide/scenario/` | Scenario-specific guides and domain examples. | Adding scenario domains, edge case patterns |
 | `COMPARISON.md` | Feature comparison with alternatives. | Updating subcommand count, adding new capabilities to comparison table |
+
+## Source Of Truth
+
+- Upstream `.claude/` remains the imported authoring source.
+- `claude-plugin/` remains the Claude distribution package.
+- `codex/` is generated output for this fork and must be regenerated, not edited.
+- The required maintenance loop after upstream merges is:
+
+```bash
+uv run --python 3.14 python scripts/sync_from_upstream.py
+uv run --python 3.14 python scripts/validate_codex_assets.py
+uv run --python 3.14 python -m unittest discover -s tests
+```
 
 ## What to Contribute
 

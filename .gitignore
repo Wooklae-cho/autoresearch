@@ -9,10 +9,12 @@ Thumbs.db
 .claude/rules/
 .claude/skills/*
 !.claude/skills/autoresearch/
+.serena/
 
 # Debug/temp files
 autoresearch-debug-fix-results.tsv
 *.log
+__pycache__/
 
 # Node
 node_modules/
